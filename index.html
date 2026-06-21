@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAA Analytical Workbench — Algorithmic Cryptanalysis</title>
+    <meta name="description" content="Interactive DAA workbench for benchmarking Brute Force, Backtracking, Branch & Bound, and Adaptive Hybrid Pruning algorithms.">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="alert('Three.js failed to load. Please check your internet connection.')"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" onerror="alert('GSAP failed to load. Please check your internet connection.')"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" onerror="alert('Chart.js failed to load. Please check your internet connection.')"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <video autoplay loop muted playsinline id="bg-video">
+        <source src="videomp.mp4" type="video/mp4">
+    </video>
+
+    <!-- Cinematic Boot Loader Overlay -->
+    <div id="loader-screen">
+        <div class="loader-content">
+            <div class="loader-logo">
+                <span class="highlight">DAA</span> ANALYTICAL WORKBENCH
+            </div>
+            <div class="loader-terminal monospace">
+                <div class="loader-log-line">> SYSTEM_BOOT: OK</div>
+                <div class="loader-log-line">> GL_CONTEXT: INITIATING SCENE</div>
+                <div class="loader-log-line">> DAA_VECTORS: REGISTERING PARADIGMS</div>
+            </div>
+            <div class="loader-bar-outer">
+                <div id="loader-progress"></div>
+            </div>
+            <div class="loader-status">INITIALIZING SYSTEM HARDWARE...</div>
+        </div>
+    </div>
+
+    <div id="app">
+        <header>
+            <div class="logo">
+                <span class="highlight">DAA</span> ANALYSER : <span style="opacity: 0.5; font-weight: 400;">v3.0.0</span>
+            </div>
+            <div class="system-status monospace">
+                <span>SYSTEM_READY</span>
+                <span style="opacity: 0.3;">|</span>
+                <span>AUDIT_ACTIVE</span>
+                <span style="opacity: 0.3;">|</span>
+                <span id="trace-id" style="color: var(--accent);">TR-8800</span>
+            </div>
+        </header>
+
+        <section class="ui-sidebar left">
+            <div id="security-status-bar" class="card" style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.25rem;">
+                <div class="status-led"></div>
+                <div class="status-content" style="flex-grow: 1;">
+                    <div style="font-size: 0.65rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 700; margin-bottom: 2px;">Vector Security Audit</div>
+                    <div id="stat-strength" style="font-size: 0.9rem; font-weight: 700;">AWAITING_INPUT</div>
+                </div>
+                <div id="stat-entropy" class="badge">0.00 bits</div>
+            </div>
+
+            <div class="sidebar-group">
+                <h3 class="sidebar-title">Analysis Configuration</h3>
+                <div class="card">
+                    <label>Algorithm Methodology</label>
+                    <select id="algorithm-select" class="premium-select">
+                        <option value="brute">Brute Force Analysis</option>
+                        <option value="backtrack">Backtracking Opt.</option>
+                        <option value="bnb">Branch & Bound Pruning</option>
+                        <option value="ahp">Adaptive Hybrid Pruning</option>
+                    </select>
+
+                    <label style="margin-top: 1.25rem;">Target Vector</label>
+                    <input type="text" id="password-input" maxlength="12" value="DAA" spellcheck="false">
+                    
+                    <label style="margin-top: 1.25rem;">Character Sets</label>
+                    <div class="charset-grid">
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="check-lower" checked>
+                            <span class="checkmark"></span> a-z
+                        </label>
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="check-upper" checked>
+                            <span class="checkmark"></span> A-Z
+                        </label>
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="check-digits" checked>
+                            <span class="checkmark"></span> 0-9
+                        </label>
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="check-symbols">
+                            <span class="checkmark"></span> !@#$
+                        </label>
+                    </div>
+
+                    <button id="start-btn" class="primary-btn">Begin Analysis Review</button>
+                    <button id="compare-btn" class="secondary-btn" style="margin-top: 0.5rem; width: 100%;">Benchmark All Algos</button>
+                </div>
+            </div>
+
+            <div class="sidebar-group">
+                <h3 class="sidebar-title">Attempt Stream</h3>
+                <div class="card terminal" id="attempt-feed">
+                    <div class="terminal-line">> INITIALIZING STREAM...</div>
+                </div>
+            </div>
+
+            <div class="sidebar-group">
+                <h3 class="sidebar-title">Execution Metrics</h3>
+                <div class="card stats">
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="label">Total Iterations</span>
+                            <span id="stat-attempts" class="value monospace">000000</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="label">Review Duration</span>
+                            <span id="stat-time" class="value monospace">0.00s</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="label">Time Estimate (GPU)</span>
+                            <span id="stat-eta" class="value monospace">0.00s</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="label">Space Optimization</span>
+                            <span id="stat-pruned" class="value monospace">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <main id="canvas-container">
+            <div id="heatmap-container">
+                <!-- Data populated dynamically -->
+            </div>
+        </main>
+
+        <section class="ui-sidebar right">
+            <div class="sidebar-group">
+                <h3 class="sidebar-title">Complexity Visualizer</h3>
+                <div class="card analytics">
+                    <div class="chart-wrapper">
+                        <canvas id="complexityChart"></canvas>
+                    </div>
+                    <div style="margin-top: 1rem; font-size: 0.7rem; color: var(--text-secondary); border-top: 1px solid var(--border); padding-top: 1rem;">
+                        Search Space Estimate: <span id="space-val" class="monospace" style="color: var(--accent);">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-group" style="flex-grow: 1; display: flex; flex-direction: column;">
+                <h3 class="sidebar-title">Core Resource Load</h3>
+                <div class="card" style="flex-grow: 1; display: flex; flex-direction: column;">
+                    <div class="monospace" style="font-size: 0.65rem; color: var(--text-secondary); margin-bottom: 0.75rem;">COMPARATIVE_BENCHMARK</div>
+                    <div id="comparison-results" class="comparison-list">
+                        <div class="comp-item"><span class="label">Brute:</span> <span class="val monospace">--</span></div>
+                        <div class="comp-item"><span class="label">Back:</span> <span class="val monospace">--</span></div>
+                        <div class="comp-item"><span class="label">B&B:</span> <span class="val monospace">--</span></div>
+                        <div class="comp-item ahp-item"><span class="label">AHP:</span> <span class="val monospace" style="color: #10b981;">--</span></div>
+                    </div>
+                    <div style="flex-grow: 1;"></div>
+                    <div style="width: 100%; height: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-top: 1.25rem;">
+                        <div id="core-pulse" style="width: 0%; height: 100%; background: var(--accent); border-radius: 10px;"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            &copy; 2026 DAA SECURITY AUDIT MODULE • ENTERPRISE_LICENSED • INTERNAL_USE_ONLY
+        </footer>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+</html>
